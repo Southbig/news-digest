@@ -77,6 +77,7 @@ export async function notify(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) {
     throw new Error(`Slack 전송 실패 (HTTP ${res.status}): ${await res.text()}`);

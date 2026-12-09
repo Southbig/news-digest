@@ -73,6 +73,27 @@ DRY_RUN=1 npx tsx src/main.ts
 ```
 
 `DRY_RUN=1`이면 Slack에 보내지 않고 콘솔에 출력합니다.
+단, `state.json`과 `archive/`는 갱신되므로 확인 후 `git checkout -- state.json archive`로 되돌리세요
+(커밋하면 보내지 않은 항목을 지나친 것으로 기록됩니다).
+
+```bash
+npm test        # 단위 테스트 (Gemini·피드 재시도 로직)
+npm run typecheck
+```
+
+## 오류 처리
+
+| 상황 | 동작 |
+|---|---|
+| 기사 요약 | `gemini-flash-lite-latest` 먼저, 안 되면 `gemini-flash-latest`. 요청당 30초 제한, 같은 모델은 6초 간격 |
+| 요약 중 429·타임아웃 | 기다리지 않고 바로 다음 모델로. 503은 5초·15초 후 재시도 |
+| 모델이 연속 3번 실패 (429 제외) | 그 실행 동안 건너뜀. 둘 다 빠지면 원문 발췌로 바로 대체 |
+| 주간 리포트 | `gemini-flash-latest` 먼저(240초 제한), 429도 재시도 |
+| 피드 429·5xx·타임아웃 | 10초·20초 후 재시도. 그래도 안 되면 **경고만 남기고 실행은 성공** — 기준점이 그대로라 다음 실행에서 다시 가져옴 |
+| 피드 404·도메인 없음(DNS)·인증서 오류, Slack 전송 실패 | 설정 문제로 보고 **실행 실패**(GitHub 실패 메일) |
+
+Google 뉴스 요청 사이에는 1초 간격을 둔다. 수집은 12분이 지나면 새 소스를 시작하지 않고 끝내며
+(남은 소스는 다음 실행에서), 워크플로 단계 제한은 수집 15분 · 주간 리포트 30분이다.
 
 ## 주간 리포트
 
@@ -96,9 +117,9 @@ DRY_RUN=1 npm run weekly   # 로컬에서 리포트만 출력
 ├── archive/YYYY-Www.jsonl  # 주간 리포트용 헤드라인 누적 (Actions가 자동 커밋)
 ├── src/
 │   ├── main.ts             # 오케스트레이션
-│   ├── feed.ts             # Atom/RSS 파싱
+│   ├── feed.ts             # Atom/RSS 요청(재시도·타임아웃)·파싱
 │   ├── archive.ts          # 헤드라인 누적 · 기간 조회
-│   ├── llm.ts              # Gemini 호출 (요약·리포트 공용)
+│   ├── llm.ts              # Gemini 호출 (요약·리포트 공용, 모델 순서·재시도)
 │   ├── summarize.ts        # 기사 요약
 │   ├── weekly.ts           # 주간 종합 리포트
 │   ├── notify.ts           # Slack 전송

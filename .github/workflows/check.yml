@@ -27,6 +27,8 @@ jobs:
 
       - name: Check feeds and notify
         run: npm run check
+        # 정상이면 2~3분. 멈춰도 아래 커밋 단계(if: always())는 돌도록 잡이 아닌 단계에 건다.
+        timeout-minutes: 15
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

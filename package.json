@@ -8,7 +8,8 @@
   "scripts": {
     "check": "node --env-file-if-exists=.env --import tsx src/main.ts",
     "typecheck": "tsc --noEmit",
-    "weekly": "node --env-file-if-exists=.env --import tsx src/weekly.ts"
+    "weekly": "node --env-file-if-exists=.env --import tsx src/weekly.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "fast-xml-parser": "^5.9.3",

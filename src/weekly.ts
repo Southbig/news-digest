@@ -7,7 +7,7 @@
 import { readRange, type ArchiveRecord } from "./archive.js";
 import { loadSources } from "./config.js";
 import { feedUrl, fetchFeed } from "./feed.js";
-import { generate, hasApiKey } from "./llm.js";
+import { generate, hasApiKey, QUALITY_MODELS } from "./llm.js";
 
 const DAYS = 7;
 /** 아카이브 적재량이 이보다 적은 소스는 피드에서 직접 보충한다(초기 주차·한산한 소스). */
@@ -186,6 +186,7 @@ async function post(title: string, parts: string[]): Promise<void> {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text: title, blocks }),
+      signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) {
       throw new Error(`Slack 전송 실패 (HTTP ${res.status}): ${await res.text()}`);
@@ -203,7 +204,7 @@ async function main() {
   }
   if (!hasApiKey()) throw new Error("GEMINI_API_KEY가 없어 주간 리포트를 만들 수 없습니다");
 
-  const report = appendFootnotes(await generate(SYSTEM_PROMPT, buildPrompt(items, now), { maxOutputTokens: 16384, patience: "long" }), items);
+  const report = appendFootnotes(await generate(SYSTEM_PROMPT, buildPrompt(items, now), { maxOutputTokens: 16384, patience: "long", models: QUALITY_MODELS }), items);
   const title = `주간 리포트 — ${now.toISOString().slice(0, 10)} (헤드라인 ${items.length}건)`;
 
   if (process.env.DRY_RUN) {
